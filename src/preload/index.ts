@@ -9,6 +9,7 @@ import type {
   RendererPluginScan,
   RendererPluginExampleInstall,
   PluginRenderResult,
+  CameraFeedStatus,
 } from "../types";
 
 // ─── Utility: create a typed IPC invoker ─────────────────────────────────────
@@ -230,6 +231,25 @@ const rendererPlugins: TerraForgeAPI["rendererPlugins"] = {
   openFolder: () => invoke<void>("rendererPlugins:openFolder"),
 };
 
+// ─── Camera API ───────────────────────────────────────────────────────────────
+
+const camera: TerraForgeAPI["camera"] = {
+  start: (feedId, url) => invoke<void>("camera:start", feedId, url),
+  stop: (feedId) => invoke<void>("camera:stop", feedId),
+  onFrame: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, feedId: string, jpeg: Uint8Array) =>
+      cb(feedId, jpeg);
+    ipcRenderer.on("camera:frame", listener);
+    return () => ipcRenderer.off("camera:frame", listener);
+  },
+  onStatus: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, feedId: string, status: CameraFeedStatus) =>
+      cb(feedId, status);
+    ipcRenderer.on("camera:status", listener);
+    return () => ipcRenderer.off("camera:status", listener);
+  },
+};
+
 // ─── Expose to renderer ───────────────────────────────────────────────────────
 
 const api: TerraForgeAPI = {
@@ -241,5 +261,6 @@ const api: TerraForgeAPI = {
   app: appApi,
   edit: editApi,
   rendererPlugins,
+  camera,
 };
 contextBridge.exposeInMainWorld("terraForge", api);

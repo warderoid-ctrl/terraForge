@@ -202,6 +202,12 @@ if (typeof window !== "undefined") {
       render: vi.fn().mockResolvedValue({ status: "ok", output: "" }),
       openFolder: vi.fn().mockResolvedValue(undefined),
     },
+    camera: {
+      start: vi.fn().mockResolvedValue(undefined),
+      stop: vi.fn().mockResolvedValue(undefined),
+      onFrame: vi.fn().mockReturnValue(() => {}),
+      onStatus: vi.fn().mockReturnValue(() => {}),
+    },
     edit: {
       onMenuCopy: vi.fn().mockReturnValue(() => {}),
       onMenuCut: vi.fn().mockReturnValue(() => {}),

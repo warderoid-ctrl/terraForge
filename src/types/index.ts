@@ -59,6 +59,54 @@ export interface MachineConfig {
    * (DEFAULT_INK_SERVICE_STATIONS) then apply.
    */
   inkServiceStations?: InkServiceStation[];
+  /**
+   * Network cameras that watch this machine plot (a terraCam on the pen
+   * head, another on a corner of the bed, ...). Absent when there are none.
+   */
+  cameras?: MachineCamera[];
+}
+
+/** Quarter turns a camera picture can be rotated by on screen. */
+export type CameraRotation = 0 | 90 | 180 | 270;
+
+/** A camera that watches a machine, read as an MJPEG stream or JPEG snapshots. */
+export interface MachineCamera {
+  id: string;
+  /** Shown above its picture, e.g. "Nib" or "Bed". */
+  name: string;
+  /**
+   * An http(s) URL that answers with an MJPEG stream
+   * (multipart/x-mixed-replace), e.g. http://terracam.local:81/stream, or
+   * with a single JPEG, which is then fetched again about twice a second.
+   */
+  url: string;
+  rotation?: CameraRotation;
+  mirror?: boolean;
+  /** Left out of the camera panel while false. Defaults to true. */
+  enabled?: boolean;
+}
+
+/** Where one camera's feed has got to. */
+export type CameraFeedState = "connecting" | "live" | "error" | "stopped";
+
+export interface CameraFeedStatus {
+  state: CameraFeedState;
+  /** Why it failed, when state is "error". */
+  message?: string;
+  /** Frames a second over the last couple of seconds, while live. */
+  fps?: number;
+}
+
+export interface CameraApi {
+  /**
+   * Start (or keep) watching `url` as feed `feedId`. Frames then arrive
+   * through onFrame until stop is called with the same id.
+   */
+  start: (feedId: string, url: string) => Promise<void>;
+  stop: (feedId: string) => Promise<void>;
+  /** Each frame is one JPEG. Returns an unsubscribe function. */
+  onFrame: (cb: (feedId: string, jpeg: Uint8Array) => void) => () => void;
+  onStatus: (cb: (feedId: string, status: CameraFeedStatus) => void) => () => void;
 }
 
 export interface AppConfig {
@@ -1080,6 +1128,7 @@ export interface TerraForgeAPI {
   app: AppApi;
   edit: EditApi;
   rendererPlugins: RendererPluginsApi;
+  camera: CameraApi;
 }
 
 // ─── Jog ─────────────────────────────────────────────────────────────────────

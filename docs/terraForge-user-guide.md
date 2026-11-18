@@ -148,7 +148,7 @@ The Settings dialog has two tabs:
 - **↑ Export** — saves all profiles to a `.json` file for backup or sharing.
 - **↓ Import** — merges profiles from a `.json` file; duplicates (by ID or name) are skipped.
 
-> **Note:** You cannot edit the **active** profile while the machine is connected. A 🔒 banner appears and its fields become read-only, apart from its Paint/Ink Stations (below). Non-active profiles can be edited at any time.
+> **Note:** You cannot edit the **active** profile while the machine is connected. A 🔒 banner appears and its fields become read-only, apart from its Paint/Ink Stations and Cameras (below). Non-active profiles can be edited at any time.
 
 ### Paint/Ink Stations (Experimental)
 
@@ -161,6 +161,17 @@ Each profile has its own list of ink service stations — where that machine's p
 Stations are exported and imported with their profile. See [Ink/Brush Service](#inkbrush-service-section-experimental) for how they are used in a job.
 
 > **Upgrading:** earlier versions kept one station list for the whole application. The first time this version starts, that list is copied into every existing profile.
+
+### Cameras
+
+Each profile can list network cameras that watch the machine plot: one on the pen head for a close-up of the nib and one on a corner of the bed to see the drawing grow, say. Under **Cameras**, at the end of the profile:
+
+- **+ Add camera** adds one. Give it a **Name** (shown above its picture) and its **Stream address**.
+- For a terraCam, the address is `http://<its name>.local:81/stream`, for example `http://terracam-nib.local:81/stream`. Any camera that serves an MJPEG stream or single JPEG snapshots over http works too.
+- **Rotate** (0°, 90°, 180°, 270°) and **Mirror** turn the picture to match how the camera is mounted. **Show** leaves a camera out of the view without deleting it.
+- Cameras can be edited and saved while the machine is connected.
+
+Click **Camera** in the toolbar to open the camera view. Every camera of the selected machine is shown, side by side; click a picture to see that camera on its own, and click again for all of them. **S / M / L** sets the size, and the grip at the top drags the panel anywhere on screen. Each picture shows whether it is live and its frame rate; if a camera drops out, terraForge keeps trying to reconnect.
 
 ### Application Configuration
 

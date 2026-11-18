@@ -19,11 +19,15 @@ import { useCanvasStore as useCanvasStoreUntyped } from "../store/canvasStore";
 interface ToolbarProps {
   showJog?: boolean;
   onToggleJog?: () => void;
+  showCamera?: boolean;
+  onToggleCamera?: () => void;
 }
 
 export function Toolbar({
   showJog = false,
   onToggleJog = () => {},
+  showCamera = false,
+  onToggleCamera = () => {},
 }: ToolbarProps = {}) {
   // ── Theme ────────────────────────────────────────────────────────────────
   const theme = useThemeStore((s) => s.theme);
@@ -112,6 +116,8 @@ export function Toolbar({
       <MachineSelector
         showJog={showJog}
         onToggleJog={onToggleJog}
+        showCamera={showCamera}
+        onToggleCamera={onToggleCamera}
         handleConnect={handleConnect}
         handleDisconnect={handleDisconnect}
         isConnecting={isConnecting}

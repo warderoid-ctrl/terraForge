@@ -104,9 +104,12 @@ export function useMachineConfigDialogController() {
       setSelectedId(id);
       setIsNew(false);
     } else if (selectedId) {
-      // While the machine is connected only its ink stations can be edited,
-      // so only they are written.
-      await updateConfig(selectedId, isLocked ? { inkServiceStations: form.inkServiceStations } : form);
+      // While the machine is connected only its ink stations and cameras can
+      // be edited, so only they are written.
+      await updateConfig(
+        selectedId,
+        isLocked ? { inkServiceStations: form.inkServiceStations, cameras: form.cameras } : form,
+      );
     }
     setIsDirty(false);
   };

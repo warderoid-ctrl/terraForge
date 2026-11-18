@@ -5,6 +5,7 @@ import { MachineGeneralSection } from "./Machine/MachineGeneralSection";
 import { MachinePenCommandsSection } from "./Machine/MachinePenCommandsSection";
 import { MachineConnectionSection } from "./Machine/MachineConnectionSection";
 import { MachineInkStationsSection } from "./Machine/MachineInkStationsSection";
+import { MachineCamerasSection } from "./Machine/MachineCamerasSection";
 
 interface MachineConfigurationsTabProps {
   controller: MachineConfigDialogController;
@@ -43,6 +44,7 @@ export function MachineConfigurationsTab({
 
         {/* Outside the lock: stations are tuned with the machine connected. */}
         <MachineInkStationsSection controller={controller} />
+        <MachineCamerasSection controller={controller} />
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import { ConsolePanel } from "./components/ConsolePanel";
 import { TaskBar } from "./components/TaskBar";
 import { JogControls } from "./components/JogControls";
 import { useJogPanelPosition } from "./components/JogControls/useJogPanelPosition";
+import { FloatingCameraPanel } from "./features/camera/FloatingCameraPanel";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PanelBoundary } from "./components/PanelBoundary";
@@ -75,6 +76,7 @@ function AppShell() {
   const machineConfigs = useMachineStore((s) => s.configs);
 
   const [showJog, setShowJog] = useState(true);
+  const [showCamera, setShowCamera] = useState(false);
   const [showFileBrowser, setShowFileBrowser] = useState(true);
   const [showProperties, setShowProperties] = useState(true);
   const [showCollapsedAbortConfirm, setShowCollapsedAbortConfirm] =
@@ -103,11 +105,17 @@ function AppShell() {
   const { jogPos, jogPanelRef, startJogDrag, onJogDragMove, onJogDragEnd } =
     useJogPanelPosition(jogMinRightInset);
 
+
   return (
     <div className="flex flex-col h-screen bg-app text-content overflow-hidden">
       {/* Top toolbar */}
       <PanelBoundary name="toolbar" shape="row" className="px-4 py-2 bg-panel border-b border-border-ui shrink-0">
-        <Toolbar showJog={showJog} onToggleJog={() => setShowJog((v) => !v)} />
+        <Toolbar
+          showJog={showJog}
+          onToggleJog={() => setShowJog((v) => !v)}
+          showCamera={showCamera}
+          onToggleCamera={() => setShowCamera((v) => !v)}
+        />
       </PanelBoundary>
 
       {showCollapsedAbortConfirm && (
@@ -212,6 +220,15 @@ function AppShell() {
           )}
         </aside>
       </div>
+
+      {/* Camera panel — floats over the canvas like the jog panel */}
+      {showCamera && (
+        <FloatingCameraPanel
+          defaultLeft={(showFileBrowser ? 240 : 36) + 16}
+          minRightInset={jogMinRightInset}
+          onClose={() => setShowCamera(false)}
+        />
+      )}
 
       {/* Jog panel — fixed to viewport, below modals/dialogs */}
       {showJog && (

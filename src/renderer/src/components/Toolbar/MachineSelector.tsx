@@ -4,6 +4,8 @@ import { Button } from "../ui";
 interface MachineSelectorProps {
   showJog: boolean;
   onToggleJog: () => void;
+  showCamera?: boolean;
+  onToggleCamera?: () => void;
   handleConnect: () => void;
   handleDisconnect: () => void;
   isConnecting: boolean;
@@ -12,6 +14,8 @@ interface MachineSelectorProps {
 export function MachineSelector({
   showJog,
   onToggleJog,
+  showCamera = false,
+  onToggleCamera,
   handleConnect,
   handleDisconnect,
   isConnecting,
@@ -83,6 +87,18 @@ export function MachineSelector({
       >
         Jog
       </Button>
+
+      {/* Camera toggle */}
+      {onToggleCamera && (
+        <Button
+          variant="toggle"
+          selected={showCamera}
+          onClick={onToggleCamera}
+          title={showCamera ? "Hide camera view" : "Show camera view"}
+        >
+          Camera
+        </Button>
+      )}
     </>
   );
 }

@@ -17,6 +17,8 @@ import {
   registerFluidncIpcHandlers,
   registerFsIpcHandlers,
   registerRendererPluginIpcHandlers,
+  createCameraFeeds,
+  registerCameraIpcHandlers,
 } from "./ipc";
 import { FluidNCClient } from "../machine/fluidnc";
 import { SerialClient } from "../machine/serial";
@@ -57,8 +59,12 @@ registerAppLifecycleHandlers({
   onBeforeQuit: () => {
     fluidnc.disconnectWebSocket();
     rendererPluginHostManager.terminateAll();
+    cameraFeeds.stopAll();
   },
-  onAllAppWindowsClosed: () => rendererPluginHostManager.terminateAll(),
+  onAllAppWindowsClosed: () => {
+    rendererPluginHostManager.terminateAll();
+    cameraFeeds.stopAll();
+  },
 });
 
 // ─── Singletons ───────────────────────────────────────────────────────────────
@@ -66,6 +72,7 @@ registerAppLifecycleHandlers({
 const fluidnc = new FluidNCClient();
 const serial = new SerialClient();
 const taskManager = new TaskManager();
+const cameraFeeds = createCameraFeeds({ safeSend });
 const persistence = createPersistence(app.getPath("userData"), {
   // A settings file that cannot be parsed is moved aside and defaults are
   // used in its place. Say so: otherwise the user finds their machines gone
@@ -147,6 +154,8 @@ registerFsIpcHandlers({
   saveConfigs: persistence.saveConfigs,
   pathGrants,
 });
+
+registerCameraIpcHandlers(cameraFeeds);
 
 // ─── IPC Handlers — Tasks ─────────────────────────────────────────────────────
 

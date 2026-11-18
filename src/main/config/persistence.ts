@@ -9,7 +9,15 @@ import {
   writeFile,
 } from "fs/promises";
 import { join } from "path";
-import type { AppConfig, InkServiceStation, MachineConfig, PageSize, PenType } from "../../types";
+import type {
+  AppConfig,
+  CameraRotation,
+  InkServiceStation,
+  MachineCamera,
+  MachineConfig,
+  PageSize,
+  PenType,
+} from "../../types";
 
 function normalizePenType(penType: unknown): PenType {
   switch (penType) {
@@ -100,6 +108,7 @@ function cloneMachineConfigs(configs: MachineConfig[]): MachineConfig[] {
   return configs.map((config) => ({
     ...config,
     connection: { ...config.connection },
+    ...(config.cameras ? { cameras: config.cameras.map((camera) => ({ ...camera })) } : {}),
   }));
 }
 
@@ -146,12 +155,14 @@ export function normalizeMachineConfig(config: MachineConfig): MachineConfig {
     | undefined;
   const legacySpeed = typeof legacy === "number" && legacy >= 1 ? legacy : 3000;
   const penType = normalizePenType(config.penType);
-  const { inkServiceStations: _stations, ...rest } = config;
+  const { inkServiceStations: _stations, cameras: _cameras, ...rest } = config;
   const inkServiceStations = normalizeInkServiceStations(config.inkServiceStations);
+  const cameras = normalizeCameras(config.cameras);
   return {
     ...rest,
     // Left out, not written as undefined or empty, when there are none to keep.
     ...(inkServiceStations && inkServiceStations.length > 0 ? { inkServiceStations } : {}),
+    ...(cameras.length > 0 ? { cameras } : {}),
     penType,
     penDownDelayMs:
       typeof config.penDownDelayMs === "number" && config.penDownDelayMs >= 0
@@ -174,6 +185,36 @@ export function normalizeMachineConfig(config: MachineConfig): MachineConfig {
         ? config.invertZJogControls
         : false,
   };
+}
+
+const CAMERA_ROTATIONS: readonly CameraRotation[] = [0, 90, 180, 270];
+
+/**
+ * The cameras worth keeping from a saved or imported list: each needs an id,
+ * a name and an address. Settings that are missing or out of range fall back
+ * to their defaults.
+ */
+export function normalizeCameras(cameras: unknown): MachineCamera[] {
+  if (!Array.isArray(cameras)) return [];
+  const out: MachineCamera[] = [];
+  const ids = new Set<string>();
+  for (const raw of cameras) {
+    if (!raw || typeof raw !== "object") continue;
+    const c = raw as Record<string, unknown>;
+    if (typeof c.id !== "string" || !c.id || ids.has(c.id)) continue;
+    if (typeof c.url !== "string") continue;
+    ids.add(c.id);
+    const rotation = CAMERA_ROTATIONS.includes(c.rotation as CameraRotation) ? (c.rotation as CameraRotation) : 0;
+    out.push({
+      id: c.id,
+      name: typeof c.name === "string" && c.name.trim() ? c.name : "Camera",
+      url: c.url.trim(),
+      rotation,
+      mirror: c.mirror === true,
+      enabled: c.enabled !== false,
+    });
+  }
+  return out;
 }
 
 function normalizeConfigs(configs: MachineConfig[]): MachineConfig[] {
