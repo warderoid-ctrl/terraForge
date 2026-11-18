@@ -173,6 +173,16 @@ Each profile can list network cameras that watch the machine plot: one on the pe
 
 Click **Camera** in the toolbar to open the camera view. Every camera of the selected machine is shown, side by side; click a picture to see that camera on its own, and click again for all of them. **S / M / L** sets the size, and the grip at the top drags the panel anywhere on screen. Each picture shows whether it is live and its frame rate; if a camera drops out, terraForge keeps trying to reconnect.
 
+#### Timelapses
+
+A terraCam with a microSD card records a timelapse of every job the plotter runs from its SD card, however the job was started (terraForge, terraDial or the FluidNC web page): a frame every few seconds while the job runs, none while it is paused, and one last frame when it ends. Set the plotter's address and the seconds between frames on the camera's own setup page (`http://<its name>.local/`).
+
+Switch the camera view to **Timelapses** to see each camera's recordings, newest first, with the last frame as a thumbnail. The line beside the camera's name says whether it is recording and how much room is left on its card; **Record** and **Stop** start and stop a recording by hand.
+
+- Click a timelapse to play it. The first time, its frames are copied to this computer (only those not already here), with progress shown; after that it plays without the camera. Drag the slider to scrub, and pick the **Speed** in frames per second.
+- **Open folder** shows the frames as numbered JPEGs, ready for a video editor.
+- **Delete** asks where from: the camera's card, this computer, or both. A timelapse deleted from the camera but kept here stays in the list.
+
 ### Application Configuration
 
 Open the Settings dialog and select **Application Configuration**.

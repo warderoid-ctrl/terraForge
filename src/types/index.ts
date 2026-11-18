@@ -109,6 +109,65 @@ export interface CameraApi {
   onStatus: (cb: (feedId: string, status: CameraFeedStatus) => void) => () => void;
 }
 
+/** One timelapse, on a terraCam's SD card, on this computer, or both. */
+export interface TimelapseInfo {
+  /** The camera's folder number, e.g. "0007". */
+  id: string;
+  /** The job it recorded (the G-code file's name), or "manual". */
+  job: string;
+  /** Unix time in seconds; 0 when the camera's clock wasn't set. */
+  started: number;
+  durationS: number;
+  /** Seconds between frames. */
+  interval: number;
+  /** Frames on the camera (or, for one only on this computer, here). */
+  frames: number;
+  width?: number;
+  height?: number;
+  /** Still being recorded. */
+  recording: boolean;
+  /** Why it stopped: "job ended", "alarm", "stopped"... */
+  endedBy?: string;
+  /** Frames downloaded to this computer. */
+  localFrames: number;
+  /** On the camera's card (false once deleted there but kept here). */
+  onCamera: boolean;
+}
+
+export interface TimelapseList {
+  /** The camera answered. When false, only timelapses kept on this computer are listed. */
+  reachable: boolean;
+  error?: string;
+  /** The camera has a working SD card. */
+  sd: boolean;
+  freeMB?: number;
+  totalMB?: number;
+  recording: boolean;
+  current?: { id: string; job: string; frames: number; paused: boolean; durationS: number };
+  /** Newest first. */
+  items: TimelapseInfo[];
+}
+
+export type TimelapseDeleteWhere = "camera" | "computer" | "both";
+
+export interface TimelapseApi {
+  list: (cameraUrl: string) => Promise<TimelapseList>;
+  /**
+   * Copies a timelapse's frames to this computer (only those not here yet),
+   * as background task `taskId`. Resolves with the number of frames now here.
+   */
+  download: (taskId: string, cameraUrl: string, id: string) => Promise<number>;
+  /** Frame `n` (from 1) of a downloaded timelapse, as JPEG bytes. */
+  frame: (cameraUrl: string, id: string, n: number) => Promise<Uint8Array>;
+  /** The last frame: from this computer if it's here, else from the camera. Null if neither has it. */
+  thumbnail: (cameraUrl: string, id: string) => Promise<Uint8Array | null>;
+  remove: (cameraUrl: string, id: string, where: TimelapseDeleteWhere) => Promise<void>;
+  start: (cameraUrl: string, job?: string) => Promise<void>;
+  stop: (cameraUrl: string) => Promise<void>;
+  /** Opens the folder of a downloaded timelapse's JPEGs. */
+  openFolder: (cameraUrl: string, id: string) => Promise<void>;
+}
+
 export interface AppConfig {
   /** Enables verbose debug command transport logs in the console panel. */
   debugLoggingEnabled: boolean;
@@ -1129,6 +1188,7 @@ export interface TerraForgeAPI {
   edit: EditApi;
   rendererPlugins: RendererPluginsApi;
   camera: CameraApi;
+  timelapse: TimelapseApi;
 }
 
 // ─── Jog ─────────────────────────────────────────────────────────────────────

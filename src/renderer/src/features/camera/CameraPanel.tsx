@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMachineStore } from "../../store/machineStore";
 import { CameraView } from "./CameraView";
+import { TimelapseBrowser } from "./TimelapseBrowser";
 
 export type CameraPanelSize = "small" | "medium" | "large";
 
@@ -12,6 +13,11 @@ export const CAMERA_PANEL_WIDTH: Record<CameraPanelSize, number> = {
 };
 
 const SIZES: CameraPanelSize[] = ["small", "medium", "large"];
+
+/** Timelapse thumbnails per row at each size. */
+const TIMELAPSE_COLUMNS: Record<CameraPanelSize, number> = { small: 2, medium: 3, large: 4 };
+
+type CameraPanelView = "live" | "timelapses";
 
 interface CameraPanelProps {
   onClose: () => void;
@@ -27,6 +33,7 @@ export function CameraPanel({ onClose }: CameraPanelProps) {
   const config = useMachineStore((s) => s.configs.find((c) => c.id === s.activeConfigId));
   const [size, setSize] = useState<CameraPanelSize>("medium");
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [view, setView] = useState<CameraPanelView>("live");
 
   const cameras = (config?.cameras ?? []).filter((c) => c.enabled !== false && c.url.trim());
   const focused = cameras.find((c) => c.id === focusedId);
@@ -36,7 +43,20 @@ export function CameraPanel({ onClose }: CameraPanelProps) {
   return (
     <div style={{ width: CAMERA_PANEL_WIDTH[size] }} className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-content-faint flex-1">Camera</h2>
+        <div className="flex gap-1 flex-1" role="tablist" aria-label="Camera view">
+          {(["live", "timelapses"] as CameraPanelView[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={`text-xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${view === v ? "text-content bg-secondary" : "text-content-faint hover:text-content"}`}
+            >
+              {v === "live" ? "Live" : "Timelapses"}
+            </button>
+          ))}
+        </div>
         <div className="flex rounded border border-border-ui overflow-hidden" role="group" aria-label="Camera panel size">
           {SIZES.map((s) => (
             <button
@@ -69,6 +89,8 @@ export function CameraPanel({ onClose }: CameraPanelProps) {
           No cameras set up for <span className="text-content">{config.name}</span>. Add one under Machine
           settings → Cameras, for example <span className="font-mono">http://terracam.local:81/stream</span>.
         </p>
+      ) : view === "timelapses" ? (
+        <TimelapseBrowser cameras={cameras} columns={TIMELAPSE_COLUMNS[size]} />
       ) : (
         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {shown.map((camera) => (

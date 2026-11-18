@@ -19,7 +19,10 @@ import {
   registerRendererPluginIpcHandlers,
   createCameraFeeds,
   registerCameraIpcHandlers,
+  createTimelapseService,
+  registerTimelapseIpcHandlers,
 } from "./ipc";
+import { TimelapseLibrary } from "./timelapse/timelapseLibrary";
 import { FluidNCClient } from "../machine/fluidnc";
 import { SerialClient } from "../machine/serial";
 import { TaskManager } from "../tasks/taskManager";
@@ -156,6 +159,12 @@ registerFsIpcHandlers({
 });
 
 registerCameraIpcHandlers(cameraFeeds);
+registerTimelapseIpcHandlers(
+  createTimelapseService({
+    library: new TimelapseLibrary(join(app.getPath("userData"), "timelapses")),
+    taskManager,
+  }),
+);
 
 // ─── IPC Handlers — Tasks ─────────────────────────────────────────────────────
 

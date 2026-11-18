@@ -5,3 +5,4 @@ export { registerFluidncIpcHandlers } from "./fluidnc";
 export { registerFsIpcHandlers } from "./fs";
 export { registerRendererPluginIpcHandlers } from "./rendererPlugins";
 export { createCameraFeeds, registerCameraIpcHandlers } from "./camera";
+export { createTimelapseService, registerTimelapseIpcHandlers } from "./timelapse";

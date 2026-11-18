@@ -208,6 +208,16 @@ if (typeof window !== "undefined") {
       onFrame: vi.fn().mockReturnValue(() => {}),
       onStatus: vi.fn().mockReturnValue(() => {}),
     },
+    timelapse: {
+      list: vi.fn().mockResolvedValue({ reachable: true, sd: true, recording: false, items: [] }),
+      download: vi.fn().mockResolvedValue(0),
+      frame: vi.fn().mockResolvedValue(new Uint8Array()),
+      thumbnail: vi.fn().mockResolvedValue(null),
+      remove: vi.fn().mockResolvedValue(undefined),
+      start: vi.fn().mockResolvedValue(undefined),
+      stop: vi.fn().mockResolvedValue(undefined),
+      openFolder: vi.fn().mockResolvedValue(undefined),
+    },
     edit: {
       onMenuCopy: vi.fn().mockReturnValue(() => {}),
       onMenuCut: vi.fn().mockReturnValue(() => {}),

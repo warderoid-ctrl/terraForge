@@ -77,6 +77,17 @@ describe("CameraPanel", () => {
     expect(screen.getByText("Camera not found on the network")).toBeInTheDocument();
   });
 
+  it("switches to the timelapses of the same cameras, stopping the live feeds", async () => {
+    const cfg = useMachine([nib, bed]);
+    render(<CameraPanel onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Timelapses" }));
+    expect(screen.getByRole("tab", { name: "Timelapses" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("region", { name: "Nib timelapses" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Bed timelapses" })).toBeInTheDocument();
+    expect(window.terraForge.camera.stop).toHaveBeenCalledWith(`${cfg.id}:nib`);
+    expect(window.terraForge.timelapse.list).toHaveBeenCalledWith(nib.url);
+  });
+
   it("closes from its close button", () => {
     const onClose = vi.fn();
     render(<CameraPanel onClose={onClose} />);

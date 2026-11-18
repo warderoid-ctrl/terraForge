@@ -10,6 +10,7 @@ import type {
   RendererPluginExampleInstall,
   PluginRenderResult,
   CameraFeedStatus,
+  TimelapseList,
 } from "../types";
 
 // ─── Utility: create a typed IPC invoker ─────────────────────────────────────
@@ -250,6 +251,19 @@ const camera: TerraForgeAPI["camera"] = {
   },
 };
 
+// ─── Timelapse API ────────────────────────────────────────────────────────────
+
+const timelapse: TerraForgeAPI["timelapse"] = {
+  list: (cameraUrl) => invoke<TimelapseList>("timelapse:list", cameraUrl),
+  download: (taskId, cameraUrl, id) => invoke<number>("timelapse:download", taskId, cameraUrl, id),
+  frame: (cameraUrl, id, n) => invoke<Uint8Array>("timelapse:frame", cameraUrl, id, n),
+  thumbnail: (cameraUrl, id) => invoke<Uint8Array | null>("timelapse:thumbnail", cameraUrl, id),
+  remove: (cameraUrl, id, where) => invoke<void>("timelapse:remove", cameraUrl, id, where),
+  start: (cameraUrl, job) => invoke<void>("timelapse:start", cameraUrl, job),
+  stop: (cameraUrl) => invoke<void>("timelapse:stop", cameraUrl),
+  openFolder: (cameraUrl, id) => invoke<void>("timelapse:openFolder", cameraUrl, id),
+};
+
 // ─── Expose to renderer ───────────────────────────────────────────────────────
 
 const api: TerraForgeAPI = {
@@ -262,5 +276,6 @@ const api: TerraForgeAPI = {
   edit: editApi,
   rendererPlugins,
   camera,
+  timelapse,
 };
 contextBridge.exposeInMainWorld("terraForge", api);
