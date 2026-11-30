@@ -180,6 +180,7 @@ Any link the window tries to open only reaches the operating system for https: a
    createdAt: string
    }
    Compensation needs pen-up and pen-down commands that both carry a Z word (supportsBedMeshZCompensation). Z is bilinearly interpolated and clamped to the calibrated area; drawing moves are split where they cross grid lines.
+   A mesh can also come from the SD card: terraDial writes /bedmesh.json in this format (version 1, createdAt ""), and "Load from machine" reads it with fetchFileText, validates it with parseMachineBedMesh and saves it after review. Bounds that differ from bedMeshBoundsForProfile(profile) are shown to the user, not rescaled.
    ScheduledJob (main-process scheduler state, mirrored to the renderer)
    Code
    {

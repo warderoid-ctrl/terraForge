@@ -380,6 +380,118 @@ describe("MachineConfigDialog", () => {
       expect(checkbox).toBeDisabled();
       expect(screen.getByText("flat")).toBeInTheDocument();
     });
+
+    describe("load from machine", () => {
+      const fetchFileText = () => window.terraForge.fluidnc.fetchFileText as ReturnType<typeof vi.fn>;
+
+      /** What terraDial writes for a 3×3 mesh on this 300×200 bed. */
+      function dialMesh(overrides: Record<string, unknown> = {}) {
+        const points = [0, 1, 2].flatMap((row) =>
+          [0, 1, 2].map((col) => ({ x: col * 150, y: row * 100, z: row * 3 + col === 0 ? 0 : -0.05 })),
+        );
+        return JSON.stringify({
+          version: 1, name: "terraDial 3x3", xPoints: 3, yPoints: 3,
+          xMinMM: 0, yMinMM: 0, widthMM: 300, heightMM: 200,
+          points, createdAt: "", ...overrides,
+        });
+      }
+
+      const loadButton = () => screen.getByRole("button", { name: "Load from machine" });
+
+      it("is disabled, with Calibrate's reason, when not connected", async () => {
+        useMachineStore.setState({
+          configs: useMachineStore.getState().configs.map((c) => ({
+            ...c, penUpCommand: "G0Z15", penDownCommand: "G0Z0",
+          })),
+        });
+        await openBedMesh();
+        expect(loadButton()).toBeDisabled();
+        expect(screen.getByText(/connect to this machine to calibrate/i)).toBeInTheDocument();
+      });
+
+      it("is disabled when the pen commands don't move Z", async () => {
+        useMachineStore.setState({ connected: true });
+        await openBedMesh();
+        expect(loadButton()).toBeDisabled();
+      });
+
+      it("is disabled while a job is running, and says why", async () => {
+        connectZMachine();
+        useMachineStore.setState({
+          status: { raw: "<Run|MPos:0,0,0>", state: "Run", mpos: { x: 0, y: 0, z: 0 }, wpos: { x: 0, y: 0, z: 0 } },
+        });
+        await openBedMesh();
+        expect(loadButton()).toBeDisabled();
+        expect(screen.getByText(/wait for the job to finish/i)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Calibrate…" })).toBeEnabled();
+      });
+
+      it("says there's no mesh when the file isn't on the SD card", async () => {
+        connectZMachine();
+        fetchFileText().mockRejectedValueOnce(
+          new Error("Error invoking remote method 'fluidnc:fetchFileText': FluidNCHttpError: HTTP 404 GET http://fluidnc.local/sd/bedmesh.json"),
+        );
+        await openBedMesh();
+        await userEvent.click(loadButton());
+        expect(fetchFileText()).toHaveBeenCalledWith("/bedmesh.json", "sdcard");
+        expect(screen.getByText("No bed mesh on the SD card. Calibrate on terraDial first.")).toBeInTheDocument();
+        expect(screen.queryByText(/HTTP 404/)).not.toBeInTheDocument();
+      });
+
+      it("treats an empty file as no mesh", async () => {
+        connectZMachine();
+        fetchFileText().mockResolvedValueOnce("");
+        await openBedMesh();
+        await userEvent.click(loadButton());
+        expect(screen.getByText(/no bed mesh on the sd card/i)).toBeInTheDocument();
+      });
+
+      it("rejects a file that isn't a valid mesh and leaves the saved mesh alone", async () => {
+        connectZMachine();
+        fetchFileText().mockResolvedValueOnce(dialMesh({ points: [] }));
+        await openBedMesh();
+        await userEvent.click(loadButton());
+        expect(screen.getByText(/isn't a valid bed mesh/i)).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: "Load bed mesh from machine" })).not.toBeInTheDocument();
+        expect(useMachineStore.getState().configs[0].bedMesh).toBeUndefined();
+      });
+
+      it("reviews the mesh, then saves and enables it", async () => {
+        connectZMachine();
+        fetchFileText().mockResolvedValueOnce(dialMesh());
+        await openBedMesh();
+        await userEvent.click(loadButton());
+
+        const dialog = screen.getByRole("dialog", { name: "Load bed mesh from machine" });
+        expect(within(dialog).getByText("terraDial 3x3")).toBeInTheDocument();
+        expect(within(dialog).getByRole("img", { name: /bed mesh heat map/i })).toBeInTheDocument();
+        expect(within(dialog).getByText("0.05 mm")).toBeInTheDocument();
+        expect(within(dialog).queryByText(/different area/i)).not.toBeInTheDocument();
+
+        await userEvent.click(within(dialog).getByRole("button", { name: "Save and enable" }));
+        await act(async () => {});
+        const [saved] = useMachineStore.getState().configs;
+        expect(saved.bedMesh?.name).toBe("terraDial 3x3");
+        expect(saved.bedMesh?.createdAt).not.toBe("");
+        expect(saved.bedMeshEnabled).toBe(true);
+        expect(screen.queryByRole("dialog", { name: "Load bed mesh from machine" })).not.toBeInTheDocument();
+      });
+
+      it("shows both sets of bounds when the mesh doesn't match the profile", async () => {
+        connectZMachine();
+        fetchFileText().mockResolvedValueOnce(dialMesh({ xMinMM: -150, yMinMM: -100 }));
+        await openBedMesh();
+        await userEvent.click(loadButton());
+
+        const dialog = screen.getByRole("dialog", { name: "Load bed mesh from machine" });
+        expect(within(dialog).getByText(/covers a different area/i)).toBeInTheDocument();
+        expect(within(dialog).getByText("300 × 200 mm from X-150 Y-100")).toBeInTheDocument();
+        expect(within(dialog).getByText("300 × 200 mm from X0 Y0")).toBeInTheDocument();
+
+        await userEvent.click(within(dialog).getByRole("button", { name: "Discard" }));
+        expect(useMachineStore.getState().configs[0].bedMesh).toBeUndefined();
+      });
+    });
   });
 
   describe("connect button", () => {

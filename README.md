@@ -45,7 +45,7 @@ Import SVG and PDF artwork, position it on the machine bed, generate optimised G
 - **Path joining** (experimental) — merges near-touching strokes within a configurable tolerance
 - Per-layer G-code output for multi-pen / multi-colour workflows
 - Upload directly to machine SD card after generation (split jobs into their own folder), save to disk, or both
-- **Bed mesh compensation** (experimental) — a step-by-step wizard probes a grid of points, and generated G-code follows an uneven bed
+- **Bed mesh compensation** (experimental) — a step-by-step wizard probes a grid of points (or load a mesh probed on terraDial from the SD card), and generated G-code follows an uneven bed
 - Generation preferences persisted in `localStorage`
 
 ### Machine Connection

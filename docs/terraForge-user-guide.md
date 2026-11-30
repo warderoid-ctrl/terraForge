@@ -198,6 +198,14 @@ Click **Calibrate…** (or **Recalibrate…**) to open the calibration wizard. I
 
 While the wizard is moving the machine, **Cancel** becomes **Stop**, which stops the machine at once. To change an earlier step, click it in the list of steps at the top; the points probed so far are discarded.
 
+#### Loading a mesh probed on terraDial
+
+terraDial, the rotary control panel, can probe the bed too, standing at the machine (**Settings → Machine → Bed mesh**). It saves the mesh to the SD card as `bedmesh.json`. To bring it into the profile, connect to the machine, select its profile and click **Load from machine**. terraForge shows the mesh in the same heat map as the wizard's review: click **Save and enable**, **Save**, or **Discard**.
+
+terraDial has its own bed size and **X0 Y0 at bed centre** settings. If they don't match this profile's bed size and origin, terraForge shows both before you save. The mesh is saved as it is, not stretched to fit, so it's best to correct the setting that's wrong and probe again.
+
+**Load from machine** is unavailable while a job is running or paused, because reading the SD card then can interrupt the job. The file stays on the SD card after loading.
+
 Once a mesh is saved, **Enable bed mesh compensation** switches it on or off. While it is on, generated G-code follows the mesh: the pen-down height is adjusted point by point, interpolated between the probed points, and long lines are split where they cross the mesh grid so they follow it too. G-code made while it was off, or before the mesh was calibrated, is not compensated, so generate it again after you change the mesh.
 
 The mesh belongs to the profile, so it is exported and imported along with it.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  bedMeshBoundsForProfile,
   createBedMeshPoints,
   MAX_BED_MESH_GRID_POINTS,
   supportsBedMeshZCompensation,
@@ -451,9 +452,8 @@ export function useBedMeshCalibration(controller: MachineConfigDialogController)
   };
 
   const gridPoints = (): BedMeshPoint[] => {
-    const xMin = form.origin === "center" ? -form.bedWidth / 2 : 0;
-    const yMin = form.origin === "center" ? -form.bedHeight / 2 : 0;
-    return createBedMeshPoints(xPoints, yPoints, form.bedWidth, form.bedHeight, xMin, yMin);
+    const { xMinMM, yMinMM, widthMM, heightMM } = bedMeshBoundsForProfile(form);
+    return createBedMeshPoints(xPoints, yPoints, widthMM, heightMM, xMinMM, yMinMM);
   };
 
   const confirmGrid = () => {
@@ -591,10 +591,7 @@ export function useBedMeshCalibration(controller: MachineConfigDialogController)
         name: meshName.trim(),
         xPoints,
         yPoints,
-        xMinMM: form.origin === "center" ? -form.bedWidth / 2 : 0,
-        yMinMM: form.origin === "center" ? -form.bedHeight / 2 : 0,
-        widthMM: form.bedWidth,
-        heightMM: form.bedHeight,
+        ...bedMeshBoundsForProfile(form),
         points: updated,
         createdAt: new Date().toISOString(),
       });

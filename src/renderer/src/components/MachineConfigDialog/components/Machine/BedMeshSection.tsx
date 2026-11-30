@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Info } from "lucide-react";
+import { ChevronDown, Download, Info } from "lucide-react";
 import { isValidBedMesh } from "../../../../../../types/bedMesh";
 import type { MachineConfigDialogController } from "../../hooks/useMachineConfigDialogController";
 import { Badge } from "../../../Badge";
@@ -7,7 +7,9 @@ import { Button } from "../../../ui";
 import { Tooltip } from "../../../Tooltip";
 import { Section } from "../Section";
 import { BedMeshWizard } from "./BedMeshWizard";
+import { BedMeshLoadDialog } from "./BedMeshLoadDialog";
 import { useBedMeshCalibration } from "./useBedMeshCalibration";
+import { useMachineBedMeshLoad } from "./useMachineBedMeshLoad";
 
 interface Props {
   controller: MachineConfigDialogController;
@@ -15,11 +17,13 @@ interface Props {
 
 /**
  * Summary of the machine's bed mesh with the compensation toggle. Creating
- * a mesh happens in the calibration wizard; this section only launches it.
+ * a mesh happens in the calibration wizard, or on terraDial, which leaves
+ * it on the SD card for "Load from machine"; this section launches both.
  */
 export function BedMeshSection({ controller }: Props) {
   const [expanded, setExpanded] = useState(false);
   const calibration = useBedMeshCalibration(controller);
+  const machineLoad = useMachineBedMeshLoad(calibration, controller.machineStore.status?.state);
   const {
     form,
     connected,
@@ -40,6 +44,8 @@ export function BedMeshSection({ controller }: Props) {
       : !canCalibrate
         ? "You're connected to a different machine. Select the connected machine's profile to calibrate it."
         : null;
+  // Load needs everything Calibrate does, and no job running.
+  const loadBlocker = calibrateBlocker ?? machineLoad.blocker;
 
   const enableBlocker = !zCompensationAvailable
     ? "The pen-up and pen-down commands must both move Z to use bed mesh compensation."
@@ -106,13 +112,20 @@ export function BedMeshSection({ controller }: Props) {
                   {mesh ? "Recalibrate…" : "Calibrate…"}
                 </Button>
               </Tooltip>
-              {calibrateBlocker && (
+              <LoadFromMachineButton machineLoad={machineLoad} blocker={loadBlocker} />
+              {loadBlocker && (
                 <p className="flex items-start gap-1.5 text-xs text-content-muted">
                   <Info size={13} className="shrink-0 mt-px" />
-                  <span>{calibrateBlocker}</span>
+                  <span>{loadBlocker}</span>
                 </p>
               )}
             </div>
+
+            {machineLoad.error && (
+              <p role="alert" className="text-xs text-red-300">
+                {machineLoad.error}
+              </p>
+            )}
 
             <Tooltip
               text={enableBlocker ?? "Apply the mesh to generated G-code"}
@@ -147,6 +160,41 @@ export function BedMeshSection({ controller }: Props) {
         )}
       </div>
       {wizardStep !== "closed" && <BedMeshWizard calibration={calibration} />}
+      {machineLoad.pending && (
+        <BedMeshLoadDialog
+          form={form}
+          pending={machineLoad.pending}
+          zCompensationAvailable={zCompensationAvailable}
+          onSave={(enable) => void machineLoad.save(enable)}
+          onDiscard={machineLoad.discard}
+        />
+      )}
     </Section>
+  );
+}
+
+/** Reads the mesh terraDial left on the SD card; disabled with a reason. */
+function LoadFromMachineButton({
+  machineLoad,
+  blocker,
+}: {
+  machineLoad: ReturnType<typeof useMachineBedMeshLoad>;
+  blocker: string | null;
+}) {
+  return (
+    <Tooltip
+      text={blocker ?? "Load a mesh probed on terraDial from the SD card"}
+      className="shrink-0"
+    >
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={() => void machineLoad.load()}
+        disabled={machineLoad.disabled}
+        icon={<Download size={13} />}
+      >
+        {machineLoad.loading ? "Loading…" : "Load from machine"}
+      </Button>
+    </Tooltip>
   );
 }
